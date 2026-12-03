@@ -708,9 +708,12 @@ export default function QuizPage() {
     setIsChatLoading(true);
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json",
+          "Authorization": `Bearer ${session?.access_token ?? ""}`,
+        },
         body: JSON.stringify({
           messages: updatedMessages,
           episodeId: selectedEpisode?.id
@@ -741,9 +744,12 @@ export default function QuizPage() {
     if (chatMessages.length === 0 || isHintLoading) return;
     setIsHintLoading(true);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch("/api/hint", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json",
+          "Authorization": `Bearer ${session?.access_token ?? ""}`,
+        },
         body: JSON.stringify({ messages: chatMessages, episodeId: selectedEpisode?.id }),
       });
       if (!res.ok) throw new Error("힌트 요청 실패");

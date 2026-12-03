@@ -180,13 +180,8 @@ export default function MyPage() {
   const executeCancelSubscription = async () => {
     setIsCanceling(true);
     try {
-      const { error } = await supabase
-        .from('subscriptions')
-        .update({ 
-          status: 'CANCELED', 
-          updated_at: new Date().toISOString() 
-        })
-        .eq('user_id', user.id);
+      // 💡 직접 UPDATE 대신 DB에 만들어둔 전용 보안 함수(RPC) 호출
+      const { error } = await supabase.rpc('cancel_my_subscription');
 
       if (error) throw error;
 

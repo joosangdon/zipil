@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
+import { guardApiRequest } from "@/lib/rateLimit";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -7,6 +8,10 @@ const openai = new OpenAI({
 
 export async function POST(req: Request) {
   try {
+    // 💡 인증 + Rate Limit (1분당 15회)
+    const { errorResponse } = await guardApiRequest(req, "/api/chat", 15, 60);
+    if (errorResponse) return errorResponse;
+
     const { messages, episodeId } = await req.json();
 
     if (!messages || messages.length === 0) {
