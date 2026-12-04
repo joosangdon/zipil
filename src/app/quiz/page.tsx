@@ -644,11 +644,11 @@ export default function QuizPage() {
 
       // 1. 오늘 이미 출석 기록이 있는지 DB에 먼저 물어봅니다.
       const { data: existingRecord } = await supabase
-        .from('attendance')
+       .from('attendance')
         .select('id')
         .eq('user_id', user.id)
         .eq('study_date', today)
-        .single();
+        .maybeSingle(); // 👈 .single()에서 변경
 
       // 2. 이미 기록이 있다면? 알림을 띄우지 않고 조용히 함수를 끝냅니다.
       if (existingRecord) {

@@ -204,7 +204,7 @@ export default function Home() {
           .from('profiles')
           .select('is_deleted')
           .eq('id', session.user.id)
-          .single();
+          .maybeSingle();
 
         if (profile?.is_deleted) {
           const isRecover = confirm("탈퇴 대기 중인 계정입니다.\n\n탈퇴를 취소하고 복구하시겠습니까?");
@@ -471,8 +471,13 @@ export default function Home() {
       return;
     }
 
+    // 💡 비로그인 상태면 API 호출(401) 전에 로그인 유도 토스트 표시
+    if (!user) {
+      requireLogin('AI 문장 교정 및 분석');
+      return;
+    }
+
     if (!isProUser && remainingCount <= 0) {
-      if (!user) return requireLogin('추가 AI 분석');
       setShowLimitModal(true);
       return;
     }
@@ -693,7 +698,7 @@ export default function Home() {
               ? "bg-violet-100 text-violet-700 border-violet-200"
               : "bg-rose-100 text-rose-700 border-rose-200 animate-pulse"
               }`}>
-              {user ? `오늘 무료 ${remainingCount}/${MAX_FREE_COUNT}` : `비회원 체험 ${remainingCount}/${MAX_GUEST_COUNT}`}
+              {user ? `오늘 무료 ${remainingCount}/${MAX_FREE_COUNT}` : "로그인 후 하루 5회 무료"}
             </span>
           )}
 
@@ -1382,13 +1387,15 @@ export default function Home() {
                     <span className="text-sm font-medium text-slate-500 mb-1">/ 월</span>
                   </div>
                   <button
-                    onClick={handleSubscribe} // 👈 기존 toast 알림 대신 결제창 함수 연결!
+                    onClick={handleSubscribe}
                     className="w-full py-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white rounded-xl font-bold text-base transition-all shadow-lg shadow-violet-200 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
                   >
-                    PRO 플랜 7일 무료 체험하기
+                    PRO 플랜 테스트 결제 체험하기
                   </button>
-                  <p className="text-center text-[10px] text-slate-400 mt-3">
-                    언제든지 취소할 수 있습니다.
+                  <p className="text-center text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg py-2 px-3 mt-3 font-medium leading-relaxed">
+                    포트폴리오 데모용 토스페이먼츠 테스트 환경입니다.
+                    <br />
+                    실제 금액은 청구되지 않으며 언제든 해지할 수 있습니다.
                   </p>
                 </>
               )}

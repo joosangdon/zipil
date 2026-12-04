@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { loadTossPayments } from '@tosspayments/payment-sdk';
 
 export default function AnalyzePage() {
   const router = useRouter();
@@ -59,26 +60,30 @@ export default function AnalyzePage() {
   const handleAnalyze = async () => {
     if (!inputText.trim()) return;
     setIsAnalyzing(true);
-    setResult(null);
-    setViewMode('summary'); 
 
     try {
+      // 💡 최신 세션을 직접 조회해 장시간 체류 시 만료된 토큰(401) 방지
+      const { data: { session } } = await supabase.auth.getSession();
+      const accessToken = session?.access_token ?? sessionToken ?? "";
+
       const res = await fetch("/api/document", {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${sessionToken}` 
+          "Authorization": `Bearer ${accessToken}`,
         },
         body: JSON.stringify({ text: inputText, summaryLength }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         throw new Error(data.error || "분석 중 오류가 발생했습니다.");
       }
 
+      // 💡 성공했을 때만 결과를 덮어쓰고 요약 탭으로 전환 (실패·429 시 기존 결과 유지)
       setResult({ ...data, analyzedLength: summaryLength });
+      setViewMode('summary');
       toast.success("AI 문서 분석이 완료되었습니다!");
     } catch (error: any) {
       toast.error(error.message || "서버와 통신할 수 없습니다.");
@@ -86,7 +91,32 @@ export default function AnalyzePage() {
       setIsAnalyzing(false);
     }
   };
+  const handleSubscribe = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      toast.error("로그인이 필요합니다.");
+      router.push('/login');
+      return;
+    }
 
+    try {
+      const clientKey = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY;
+      if (!clientKey) {
+        toast.error("결제 연동 키가 설정되지 않았습니다.");
+        return;
+      }
+
+      const tossPayments = await loadTossPayments(clientKey);
+      await tossPayments.requestBillingAuth('카드', {
+        customerKey: session.user.id,
+        successUrl: `${window.location.origin}/payment/success`,
+        failUrl: `${window.location.origin}/payment/fail`,
+      });
+    } catch (error) {
+      console.error("결제창 호출 에러:", error);
+      toast.error("결제창을 여는 중 문제가 발생했습니다.");
+    }
+  };
   const handleSaveAllWords = async () => {
     if (!result || !result.words) return;
     try {
@@ -181,15 +211,16 @@ export default function AnalyzePage() {
             </div>
 
             <button 
-              onClick={() => {
-                toast.error("테스트 환경에서는 결제가 진행되지 않습니다.");
-                setShowPaywallModal(false);
-              }}
-              className="w-full py-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white font-bold rounded-2xl shadow-lg shadow-violet-500/30 transition-all active:scale-95"
+              onClick={handleSubscribe}
+              className="w-full py-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white font-bold rounded-2xl shadow-lg shadow-violet-500/30 transition-all active:scale-95 cursor-pointer"
             >
-              PRO 플랜 7일 무료 체험하기
+              PRO 플랜 테스트 결제 체험하기
             </button>
-            <p className="text-[10px] text-slate-400 font-medium mt-4">언제든지 취소할 수 있습니다.</p>
+            <p className="w-full text-center text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-xl py-2 px-3 mt-4 font-medium leading-relaxed">
+              포트폴리오 데모용 토스페이먼츠 테스트 환경입니다.
+              <br />
+              실제 금액은 청구되지 않으며 언제든 해지할 수 있습니다.
+            </p>
           </div>
         </div>
       </div>
