@@ -93,7 +93,7 @@ flowchart LR
 
 ```bash
 # 1. 저장소 클론 및 패키지 설치
-git clone [https://github.com/joosangdon/zipil.git](https://github.com/joosangdon/zipil.git)
+git clone https://github.com/joosangdon/zipil.git
 cd zipil
 npm install
 
